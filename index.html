@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Investīciju simulatora iknedēļas pārskats</title>
+<style>
+  :root {
+    --bg: #0f1722;
+    --card: #18202c;
+    --card2: #1e2836;
+    --line: #2b3645;
+    --text: #e8edf3;
+    --muted: #93a1b3;
+    --accent: #ff7a1a;      /* Swedbank-oranžs */
+    --accent2: #ffb27a;
+    --green: #2fbf71;
+    --red: #ef5a5a;
+    --blue: #4a9ff5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #1a2433, #0f1722);
+    border-bottom: 3px solid var(--accent);
+    padding: 22px 20px;
+  }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 17px; }
+  .card h2 .num {
+    display: inline-block; width: 26px; height: 26px; line-height: 26px;
+    text-align: center; background: var(--accent); color: #1a1208;
+    border-radius: 50%; font-size: 14px; margin-right: 8px; font-weight: 700;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input, select {
+    width: 100%; padding: 10px 12px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--card2);
+    color: var(--text); font-size: 15px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 150px; }
+  button {
+    cursor: pointer; border: none; border-radius: 9px;
+    padding: 11px 18px; font-size: 15px; font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #1a1208; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.amt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .tag-bar { width: 100%; height: 8px; border-radius: 6px; background: var(--card2); overflow: hidden; }
+  .tag-bar > span { display: block; height: 100%; background: var(--accent); }
+  .muted { color: var(--muted); }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .kpi { display: flex; gap: 14px; flex-wrap: wrap; }
+  .kpi > div { flex: 1; min-width: 130px; background: var(--card2); border-radius: 12px; padding: 14px; }
+  .kpi .v { font-size: 22px; font-weight: 700; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .note { background: var(--card2); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 8px; font-size: 14px; }
+  .advice { background: var(--card2); border-radius: 10px; padding: 14px; font-size: 15px; margin-top: 10px; }
+  .advice b { color: var(--accent2); }
+  .small { font-size: 13px; }
+  .hidden { display: none; }
+  .legend { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  pre.report { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 13px;
+    background: #0c121b; padding: 14px; border-radius: 10px; border: 1px solid var(--line); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 Investīciju simulatora iknedēļas pārskats</h1>
+  <p>Disciplinēts, uz noteikumiem balstīts plāns Swedbank Investīciju spēlei — ko un cik investēt katru nedēļu.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 1. Iestatījumi -->
+  <div class="card">
+    <h2><span class="num">1</span>Tavs portfelis</h2>
+    <div class="row">
+      <div>
+        <label>Pieejamais kapitāls (€)</label>
+        <input id="capital" type="number" value="10000" min="0" step="100" />
+      </div>
+      <div>
+        <label>Riska līmenis / stratēģija</label>
+        <select id="risk">
+          <option value="conservative">Konservatīva — drošāk, mazāka svārstība</option>
+          <option value="balanced" selected>Sabalansēta — zelta vidusceļš</option>
+          <option value="aggressive">Agresīva — augsts potenciāls, augsts risks</option>
+          <option value="competition">Sacensību režīms — maks. uzvaras potenciāls ⚠️</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div>
+        <label>Maks. viena pozīcija (% no kapitāla)</label>
+        <input id="maxpos" type="number" value="20" min="5" max="100" step="1" />
+      </div>
+      <div>
+        <label>Skaidras naudas rezerve (%)</label>
+        <input id="cashres" type="number" value="10" min="0" max="50" step="1" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" onclick="buildPlan()">Aprēķināt plānu →</button>
+    </div>
+  </div>
+
+  <!-- 2. Plāns -->
+  <div class="card hidden" id="planCard">
+    <h2><span class="num">2</span>Ko un cik investēt šonedēļ</h2>
+    <div class="note" id="planNote"></div>
+    <table style="margin-top:14px">
+      <thead>
+        <tr><th>Kategorija</th><th>Piemēri (Swedbank pieejami)</th><th>Daļa</th><th style="text-align:right">Summa €</th></tr>
+      </thead>
+      <tbody id="planBody"></tbody>
+    </table>
+
+    <h2 style="margin-top:22px"><span class="num" style="background:var(--green);color:#06210f">★</span>Konkrētais iepirkumu saraksts (kopē šo simulatorā)</h2>
+    <p class="small muted">Uz pētījumu balstīti piemēra tickeri, summas pārrēķinātas pēc tava kapitāla. Ja vari pirkt tikai veselas akcijas — dali summu ar akcijas cenu un noapaļo uz leju.</p>
+    <table style="margin-top:8px">
+      <thead>
+        <tr><th>Aktīvs</th><th>Tickers</th><th>Daļa</th><th style="text-align:right">Summa €</th></tr>
+      </thead>
+      <tbody id="pickBody"></tbody>
+    </table>
+  </div>
+
+  <!-- 3. Iknedēļas izsekošana -->
+  <div class="card hidden" id="trackCard">
+    <h2><span class="num">3</span>Iknedēļas rezultāts</h2>
+    <p class="small muted">Katras nedēļas beigās ievadi sava portfeļa pašreizējo kopējo vērtību simulatorā. Rīks aprēķinās ienesīgumu un ieteiks nākamo soli.</p>
+    <div class="row">
+      <div>
+        <label>Nedēļas Nr.</label>
+        <input id="weekNo" type="number" value="1" min="1" step="1" />
+      </div>
+      <div>
+        <label>Portfeļa vērtība nedēļas beigās (€)</label>
+        <input id="weekVal" type="number" placeholder="piem. 10250" step="0.01" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" onclick="addWeek()">Pievienot nedēļu</button>
+      <button class="btn-ghost" onclick="clearWeeks()">Notīrīt vēsturi</button>
+    </div>
+
+    <div class="kpi" id="kpis" style="margin-top:18px"></div>
+
+    <table style="margin-top:16px" id="weekTableWrap" class="hidden">
+      <thead>
+        <tr><th>Nedēļa</th><th style="text-align:right">Vērtība €</th><th style="text-align:right">Ned. %</th><th style="text-align:right">Kopā %</th><th></th></tr>
+      </thead>
+      <tbody id="weekBody"></tbody>
+    </table>
+
+    <div class="advice hidden" id="advice"></div>
+  </div>
+
+  <!-- 4. Pārskats -->
+  <div class="card hidden" id="reportCard">
+    <h2><span class="num">4</span>Iknedēļas pārskats (kopēšanai/iesniegšanai)</h2>
+    <pre class="report" id="reportText"></pre>
+    <div class="actions">
+      <button class="btn-primary" onclick="copyReport()">📋 Kopēt pārskatu</button>
+      <button class="btn-ghost" onclick="window.print()">🖨️ Drukāt / PDF</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Izglītojošs rīks Swedbank Investīciju spēlei. Tā nav reāla finanšu konsultācija — investīciju simulators izmanto virtuālu naudu.<br>
+  Dati tiek glabāti tikai tavā pārlūkā (localStorage).
+</footer>
+
+<script>
+// ---------- Stratēģiju modeļi ----------
+// Katra kategorija: nosaukums, piemēri, mērķa svars katram riska profilam.
+const CATEGORIES = [
+  { key: "etf",     name: "Indeksu ETF (plašs tirgus)",      ex: "S&P 500, MSCI World",            w: { conservative: 35, balanced: 30, aggressive: 20, competition: 10 } },
+  { key: "bigtech", name: "Lielie kvalitātes uzņēmumi",       ex: "Apple, Microsoft, ASML",         w: { conservative: 15, balanced: 22, aggressive: 28, competition: 30 } },
+  { key: "growth",  name: "Izaugsmes akcijas",               ex: "Nvidia, Tesla, Amazon",          w: { conservative: 5,  balanced: 15, aggressive: 28, competition: 42 } },
+  { key: "div",     name: "Dividenžu / aizsardzības akcijas", ex: "Coca-Cola, J&J, Nestlé",         w: { conservative: 25, balanced: 15, aggressive: 8,  competition: 5  } },
+  { key: "bond",    name: "Obligāciju / naudas tirgus ETF",  ex: "Eiro obligāciju ETF",            w: { conservative: 20, balanced: 8,  aggressive: 6,  competition: 3  } },
+];
+
+// Konkrēti tickeri ar % no kopējā kapitāla katram riska profilam (summa līdz ~90%, atlikums = rezerve)
+const PICKS = {
+  conservative: [
+    { name: "S&P 500 / MSCI World ETF", t: "CSPX · VUAA", pct: 40 },
+    { name: "Microsoft",                t: "MSFT",        pct: 12 },
+    { name: "Alphabet (Google)",        t: "GOOGL",       pct: 8  },
+    { name: "Coca-Cola",                t: "KO",          pct: 12 },
+    { name: "Johnson & Johnson",        t: "JNJ",         pct: 10 },
+    { name: "Eiro obligāciju ETF",      t: "IEAG · AGGH", pct: 8  },
+  ],
+  balanced: [
+    { name: "S&P 500 / MSCI World ETF", t: "CSPX · VUAA", pct: 25 },
+    { name: "Microsoft",                t: "MSFT",        pct: 15 },
+    { name: "Nvidia",                   t: "NVDA",        pct: 15 },
+    { name: "Alphabet (Google)",        t: "GOOGL",       pct: 10 },
+    { name: "Broadcom",                 t: "AVGO",        pct: 10 },
+    { name: "Coca-Cola",                t: "KO",          pct: 7.5},
+    { name: "Johnson & Johnson",        t: "JNJ",         pct: 7.5},
+  ],
+  aggressive: [
+    { name: "Nvidia",                   t: "NVDA",        pct: 18 },
+    { name: "Microsoft",                t: "MSFT",        pct: 16 },
+    { name: "Broadcom",                 t: "AVGO",        pct: 14 },
+    { name: "Alphabet (Google)",        t: "GOOGL",       pct: 12 },
+    { name: "Amazon",                   t: "AMZN",        pct: 10 },
+    { name: "S&P 500 ETF",              t: "CSPX · VUAA", pct: 20 },
+  ],
+  competition: [
+    { name: "Nvidia",                   t: "NVDA",        pct: 20 },
+    { name: "Microsoft",                t: "MSFT",        pct: 18 },
+    { name: "Broadcom",                 t: "AVGO",        pct: 15 },
+    { name: "Alphabet (Google)",        t: "GOOGL",       pct: 12 },
+    { name: "Amazon",                   t: "AMZN",        pct: 10 },
+    { name: "S&P 500 ETF",              t: "CSPX · VUAA", pct: 15 },
+  ],
+};
+
+const RISK_LABELS = {
+  conservative: "Konservatīva",
+  balanced: "Sabalansēta",
+  aggressive: "Agresīva",
+  competition: "Sacensību režīms",
+};
+
+const RISK_NOTE = {
+  conservative: "Mērķis — stabilitāte. Plaša diversifikācija, mazas svārstības. Reti zaudē daudz, bet arī augšup lēnāk.",
+  balanced: "Zelta vidusceļš — laba izaugsme ar pārvaldītu risku. Ieteicams vairumam dalībnieku.",
+  aggressive: "Lielāks svars izaugsmes akcijām. Lielāks potenciāls, bet arī lielākas svārstības — esi gatavs kritumiem.",
+  competition: "Maksimāls uzvaras potenciāls līderu tabulā: koncentrēti likmes uz izaugsmi. ⚠️ Augsta svārstība — vari arī strauji zaudēt vietas.",
+};
+
+let LAST_PLAN = null;
+
+function fmt(n) {
+  return new Intl.NumberFormat("lv-LV", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+}
+
+function buildPlan() {
+  const capital = Math.max(0, parseFloat(document.getElementById("capital").value) || 0);
+  const risk = document.getElementById("risk").value;
+  const maxpos = Math.max(5, Math.min(100, parseFloat(document.getElementById("maxpos").value) || 20));
+  const cashres = Math.max(0, Math.min(50, parseFloat(document.getElementById("cashres").value) || 0));
+
+  const investable = capital * (1 - cashres / 100);
+
+  // Iegūstam svarus un normalizējam uz 100%
+  let weights = CATEGORIES.map(c => ({ ...c, weight: c.w[risk] }));
+  const total = weights.reduce((s, c) => s + c.weight, 0);
+  weights = weights.map(c => ({ ...c, pct: (c.weight / total) * 100 }));
+
+  // Pielietojam maks. pozīcijas ierobežojumu (uz kapitāla bāzes), pārpalikumu pārdalām
+  const maxAmt = capital * (maxpos / 100);
+  weights.forEach(c => { c.amount = investable * (c.pct / 100); });
+  // vienkārša ierobežojuma piemērošana
+  let overflow = 0;
+  weights.forEach(c => {
+    if (c.amount > maxAmt) { overflow += c.amount - maxAmt; c.amount = maxAmt; c.capped = true; }
+  });
+  if (overflow > 0) {
+    const room = weights.filter(c => !c.capped);
+    const roomTotal = room.reduce((s, c) => s + (maxAmt - c.amount), 0);
+    if (roomTotal > 0) room.forEach(c => { c.amount += overflow * ((maxAmt - c.amount) / roomTotal); });
+  }
+
+  // Atjaunojam faktiskos procentus
+  weights.forEach(c => { c.finalPct = capital > 0 ? (c.amount / capital) * 100 : 0; });
+
+  const cashAmount = capital - weights.reduce((s, c) => s + c.amount, 0);
+
+  // Renderē
+  const body = document.getElementById("planBody");
+  body.innerHTML = "";
+  weights.forEach(c => {
+    body.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${c.name}</td>
+        <td class="muted small">${c.ex}</td>
+        <td style="min-width:120px">
+          <div class="small">${c.finalPct.toFixed(1)}%</div>
+          <div class="tag-bar"><span style="width:${Math.min(100, c.finalPct)}%"></span></div>
+        </td>
+        <td class="amt">${fmt(c.amount)}</td>
+      </tr>`);
+  });
+  body.insertAdjacentHTML("beforeend", `
+    <tr>
+      <td>💵 Skaidra nauda (rezerve)</td>
+      <td class="muted small">Iespējām un kritumu izmantošanai</td>
+      <td class="small">${capital > 0 ? (cashAmount / capital * 100).toFixed(1) : 0}%</td>
+      <td class="amt">${fmt(cashAmount)}</td>
+    </tr>`);
+
+  document.getElementById("planNote").innerHTML =
+    `<b>${RISK_LABELS[risk]} stratēģija.</b> ${RISK_NOTE[risk]}<br>
+     <span class="small muted">Kopējais kapitāls: €${fmt(capital)} · Investējams: €${fmt(investable)} · Maks. viena pozīcija: €${fmt(maxAmt)}</span>`;
+
+  // Konkrētais iepirkumu saraksts
+  const picks = PICKS[risk].map(p => ({ ...p, amount: capital * (p.pct / 100) }));
+  const picksInvested = picks.reduce((s, p) => s + p.amount, 0);
+  const picksCash = capital - picksInvested;
+  const pickBody = document.getElementById("pickBody");
+  pickBody.innerHTML = "";
+  picks.forEach(p => {
+    pickBody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td><b>${p.name}</b></td>
+        <td class="muted small">${p.t}</td>
+        <td class="small">${p.pct}%</td>
+        <td class="amt">${fmt(p.amount)}</td>
+      </tr>`);
+  });
+  pickBody.insertAdjacentHTML("beforeend", `
+    <tr>
+      <td>💵 Skaidras naudas rezerve</td>
+      <td class="muted small">munīcija kritumiem</td>
+      <td class="small">${capital > 0 ? (picksCash / capital * 100).toFixed(1) : 0}%</td>
+      <td class="amt">${fmt(picksCash)}</td>
+    </tr>`);
+
+  LAST_PLAN = { capital, risk, weights, cashAmount, maxpos, cashres, picks, picksCash };
+
+  document.getElementById("planCard").classList.remove("hidden");
+  document.getElementById("trackCard").classList.remove("hidden");
+  renderWeeks();
+  document.getElementById("planCard").scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- Iknedēļas izsekošana ----------
+const LS_KEY = "invest_sim_weeks_v1";
+function loadWeeks() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } }
+function saveWeeks(w) { localStorage.setItem(LS_KEY, JSON.stringify(w)); }
+
+function addWeek() {
+  const no = parseInt(document.getElementById("weekNo").value) || 1;
+  const val = parseFloat(document.getElementById("weekVal").value);
+  if (isNaN(val) || val < 0) { alert("Lūdzu, ievadi derīgu portfeļa vērtību."); return; }
+  let weeks = loadWeeks();
+  weeks = weeks.filter(w => w.no !== no);          // pārraksta, ja tāda nedēļa jau ir
+  weeks.push({ no, val });
+  weeks.sort((a, b) => a.no - b.no);
+  saveWeeks(weeks);
+  document.getElementById("weekNo").value = no + 1;
+  document.getElementById("weekVal").value = "";
+  renderWeeks();
+}
+
+function clearWeeks() {
+  if (!confirm("Notīrīt visu nedēļu vēsturi?")) return;
+  saveWeeks([]);
+  document.getElementById("weekNo").value = 1;
+  renderWeeks();
+}
+
+function renderWeeks() {
+  const weeks = loadWeeks();
+  const base = LAST_PLAN ? LAST_PLAN.capital : (parseFloat(document.getElementById("capital").value) || 0);
+  const body = document.getElementById("weekBody");
+  const wrap = document.getElementById("weekTableWrap");
+  body.innerHTML = "";
+
+  if (weeks.length === 0) {
+    wrap.classList.add("hidden");
+    document.getElementById("kpis").innerHTML = `<div><div class="v">€${fmt(base)}</div><div class="l">Sākuma kapitāls</div></div>`;
+    document.getElementById("advice").classList.add("hidden");
+    buildReport(weeks, base);
+    return;
+  }
+  wrap.classList.remove("hidden");
+
+  let prev = base;
+  weeks.forEach(w => {
+    const wk = prev > 0 ? (w.val - prev) / prev * 100 : 0;
+    const cum = base > 0 ? (w.val - base) / base * 100 : 0;
+    const wkCls = wk >= 0 ? "green" : "red";
+    const cumCls = cum >= 0 ? "green" : "red";
+    body.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>#${w.no}</td>
+        <td class="amt">${fmt(w.val)}</td>
+        <td class="amt ${wkCls}">${wk >= 0 ? "+" : ""}${wk.toFixed(2)}%</td>
+        <td class="amt ${cumCls}">${cum >= 0 ? "+" : ""}${cum.toFixed(2)}%</td>
+        <td style="text-align:right"><button class="btn-ghost small" style="padding:4px 10px" onclick="delWeek(${w.no})">✕</button></td>
+      </tr>`);
+    prev = w.val;
+  });
+
+  const last = weeks[weeks.length - 1];
+  const cumTotal = base > 0 ? (last.val - base) / base * 100 : 0;
+  const best = Math.max(...weeks.map((w, i) => {
+    const p = i === 0 ? base : weeks[i - 1].val;
+    return p > 0 ? (w.val - p) / p * 100 : 0;
+  }));
+
+  document.getElementById("kpis").innerHTML = `
+    <div><div class="v">€${fmt(last.val)}</div><div class="l">Pašreizējā vērtība</div></div>
+    <div><div class="v ${cumTotal>=0?'green':'red'}">${cumTotal>=0?'+':''}${cumTotal.toFixed(2)}%</div><div class="l">Kopējais ienesīgums</div></div>
+    <div><div class="v ${cumTotal>=0?'green':'red'}">${cumTotal>=0?'+':''}€${fmt(last.val - base)}</div><div class="l">Peļņa/zaudējumi</div></div>
+    <div><div class="v">${weeks.length}</div><div class="l">Nedēļas izsekotas</div></div>`;
+
+  renderAdvice(weeks, base);
+  buildReport(weeks, base);
+}
+
+function delWeek(no) {
+  let weeks = loadWeeks().filter(w => w.no !== no);
+  saveWeeks(weeks);
+  renderWeeks();
+}
+
+function renderAdvice(weeks, base) {
+  const adv = document.getElementById("advice");
+  const last = weeks[weeks.length - 1];
+  const prev = weeks.length >= 2 ? weeks[weeks.length - 2].val : base;
+  const wk = prev > 0 ? (last.val - prev) / prev * 100 : 0;
+  const risk = LAST_PLAN ? LAST_PLAN.risk : document.getElementById("risk").value;
+
+  let msg = "";
+  if (wk <= -5) {
+    msg = `<b>Šonedēļ kritums ${wk.toFixed(1)}%.</b> Nepanikā — krītošā tirgū tieši rezerves nauda ir tavs draugs. Apsver iepirkt kvalitātes pozīcijas par zemāku cenu (averaging down), bet nepārsniedz maks. pozīcijas limitu. Nepārdod paniskā stāvoklī.`;
+  } else if (wk >= 5) {
+    msg = `<b>Lielisks rezultāts: +${wk.toFixed(1)}% nedēļā!</b> Apsver daļēju peļņas fiksēšanu visstraujāk augušajās pozīcijās un pārbalansē atpakaļ uz mērķa svariem, lai nostiprinātu peļņu.`;
+  } else {
+    msg = `<b>Stabila nedēļa (${wk>=0?'+':''}${wk.toFixed(1)}%).</b> Turpini plānu. Reizi 2–4 nedēļās pārbalansē portfeli atpakaļ uz mērķa proporcijām (1. solis).`;
+  }
+  if (risk === "competition") {
+    msg += `<br><span class="small muted">Sacensību režīms: lai uzvarētu līderu tabulā, vajag pārspēt vidējo — tāpēc svars uz izaugsmi. Seko līderu atrāvumam: ja atpaliec, var nākties palielināt risku; ja vadi — fiksē peļņu un sargā vietu.</span>`;
+  }
+  adv.innerHTML = "💡 " + msg;
+  adv.classList.remove("hidden");
+}
+
+// ---------- Pārskata teksts ----------
+function buildReport(weeks, base) {
+  const risk = LAST_PLAN ? LAST_PLAN.risk : document.getElementById("risk").value;
+  const date = new Date().toLocaleDateString("lv-LV");
+  let lines = [];
+  lines.push("═══════════════════════════════════════");
+  lines.push("  INVESTĪCIJU SIMULATORA IKNEDĒĻAS PĀRSKATS");
+  lines.push("  Datums: " + date);
+  lines.push("═══════════════════════════════════════");
+  lines.push("");
+  lines.push("Stratēģija: " + RISK_LABELS[risk]);
+  lines.push("Sākuma kapitāls: €" + fmt(base));
+  lines.push("");
+
+  if (LAST_PLAN && LAST_PLAN.picks) {
+    lines.push("IEPIRKUMU SARAKSTS (ko pirkt simulatorā):");
+    LAST_PLAN.picks.forEach(p => {
+      lines.push("  • " + (p.name + " [" + p.t + "]").padEnd(40) + " €" + fmt(p.amount) + "  (" + p.pct + "%)");
+    });
+    lines.push("  • Skaidras naudas rezerve".padEnd(42) + " €" + fmt(LAST_PLAN.picksCash));
+    lines.push("");
+  }
+
+  if (weeks.length > 0) {
+    lines.push("REZULTĀTI PA NEDĒĻĀM:");
+    let prev = base;
+    weeks.forEach(w => {
+      const wk = prev > 0 ? (w.val - prev) / prev * 100 : 0;
+      const cum = base > 0 ? (w.val - base) / base * 100 : 0;
+      lines.push("  Ned. #" + w.no + ":  €" + fmt(w.val) +
+        "   ned. " + (wk>=0?"+":"") + wk.toFixed(2) + "%" +
+        "   kopā " + (cum>=0?"+":"") + cum.toFixed(2) + "%");
+      prev = w.val;
+    });
+    const last = weeks[weeks.length - 1];
+    const cumTotal = base > 0 ? (last.val - base) / base * 100 : 0;
+    lines.push("");
+    lines.push("KOPSAVILKUMS:");
+    lines.push("  Pašreizējā vērtība: €" + fmt(last.val));
+    lines.push("  Kopējais ienesīgums: " + (cumTotal>=0?"+":"") + cumTotal.toFixed(2) + "%");
+    lines.push("  Peļņa/zaudējumi: " + (cumTotal>=0?"+":"") + "€" + fmt(last.val - base));
+  } else {
+    lines.push("(Vēl nav pievienoti nedēļas rezultāti.)");
+  }
+  lines.push("");
+  lines.push("═══════════════════════════════════════");
+
+  document.getElementById("reportText").textContent = lines.join("\n");
+  document.getElementById("reportCard").classList.remove("hidden");
+}
+
+function copyReport() {
+  const txt = document.getElementById("reportText").textContent;
+  navigator.clipboard.writeText(txt).then(
+    () => alert("Pārskats nokopēts! Tagad vari to ielīmēt kur vajag."),
+    () => alert("Neizdevās nokopēt automātiski — atlasi tekstu manuāli.")
+  );
+}
+
+// Sākotnējā ielāde
+buildPlan();
+</script>
+</body>
+</html>
