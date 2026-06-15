@@ -33,11 +33,25 @@
 | 5 | **Broadcom** | AVGO | **1 000** | 10% |
 | 6 | **Coca-Cola** (aizsardzības) | KO | **750** | 7,5% |
 | 7 | **Johnson & Johnson** (aizsardzības) | JNJ | **750** | 7,5% |
-| 8 | 💵 **Skaidras naudas rezerve** | — | **1 000** | 10% |
+| 8 | 🚀 **Augsta riska "moonshot" bloks** (skat. zemāk) | IONQ · RGTI · BTBT | **1 000** | 10% |
 | | **KOPĀ** | | **10 000** | 100% |
 
-**Kāpēc tā:** ~50% izaugsmes/Ail tehnoloģijās (kur ir momentums), 25% drošajā ETF kodolā,
-15% aizsardzības akcijās stabilitātei un 10% rezervē, lai varētu iepirkt kritumos.
+**Kāpēc tā:** ~50% izaugsmes/AI tehnoloģijās (kur ir momentums), 25% drošajā ETF kodolā,
+15% aizsardzības akcijās stabilitātei un 10% augsta riska blokā lielam potenciālam.
+
+### 🚀 Augsta riska "moonshot" bloks (€1 000)
+
+Tā vietā, lai turētu skaidru naudu, ieguldām to spekulatīvās akcijās ar lielu augšupes
+potenciālu. **Sadalām pa 3 nosaukumiem**, lai viens neizdevies darījums neaprij visu:
+
+| Akcija | Tickers | Summa € | Kāpēc |
+|--------|---------|--------:|-------|
+| **IonQ** | IONQ | **400** | Kvantu skaitļošana; analītiķi redz +167–199% potenciālu, lielākā naudas rezerve nozarē |
+| **Rigetti Computing** | RGTI | **300** | Kvantu "moonshot", ārkārtīgi svārstīgs |
+| **Bit Digital** | BTBT | **300** | Crypto mainings + AI compute infrastruktūra |
+
+> ⚠️⚠️ Šīs akcijas var pieaugt 2–10× **vai** sabrukt par 50–80%. Tās ir saistītas ar hype cikliem,
+> ne tikai biznesa rezultātiem. Tieši tāpēc te liekam tikai 10% — tā ir "loterijas biļete", nevis kodols.
 
 ---
 

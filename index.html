@@ -127,6 +127,12 @@
         <input id="cashres" type="number" value="10" min="0" max="50" step="1" />
       </div>
     </div>
+    <div style="margin-top:14px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input id="moonshot" type="checkbox" style="width:auto" />
+        🚀 Rezerves vietā ieguldīt augsta riska "moonshot" akcijās (liels potenciāls, liels risks)
+      </label>
+    </div>
     <div class="actions">
       <button class="btn-primary" onclick="buildPlan()">Aprēķināt plānu →</button>
     </div>
@@ -249,6 +255,13 @@ const PICKS = {
   ],
 };
 
+// Augsta riska "moonshot" sleeve — sadala rezerves naudu pa vairākiem nosaukumiem
+const MOONSHOT = [
+  { name: "IonQ (kvantu skaitļošana)",     t: "IONQ", share: 0.40 },
+  { name: "Rigetti (kvantu skaitļošana)",  t: "RGTI", share: 0.30 },
+  { name: "Bit Digital (crypto + AI)",     t: "BTBT", share: 0.30 },
+];
+
 const RISK_LABELS = {
   conservative: "Konservatīva",
   balanced: "Sabalansēta",
@@ -343,15 +356,32 @@ function buildPlan() {
         <td class="amt">${fmt(p.amount)}</td>
       </tr>`);
   });
-  pickBody.insertAdjacentHTML("beforeend", `
-    <tr>
-      <td>💵 Skaidras naudas rezerve</td>
-      <td class="muted small">munīcija kritumiem</td>
-      <td class="small">${capital > 0 ? (picksCash / capital * 100).toFixed(1) : 0}%</td>
-      <td class="amt">${fmt(picksCash)}</td>
-    </tr>`);
+  const useMoonshot = document.getElementById("moonshot").checked;
+  let moonshotPicks = [];
+  if (useMoonshot && picksCash > 0) {
+    moonshotPicks = MOONSHOT.map(m => ({ ...m, amount: picksCash * m.share }));
+    moonshotPicks.forEach(m => {
+      pickBody.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td><b>🚀 ${m.name}</b></td>
+          <td class="muted small">${m.t}</td>
+          <td class="small">${capital > 0 ? (m.amount / capital * 100).toFixed(1) : 0}%</td>
+          <td class="amt red">${fmt(m.amount)}</td>
+        </tr>`);
+    });
+    pickBody.insertAdjacentHTML("beforeend", `
+      <tr><td colspan="4" class="small muted">⚠️ Augsta riska bloks — sadalīts pa 3 nosaukumiem. Var strauji augt vai krist. Rezerves naudas vairs nav.</td></tr>`);
+  } else {
+    pickBody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>💵 Skaidras naudas rezerve</td>
+        <td class="muted small">munīcija kritumiem</td>
+        <td class="small">${capital > 0 ? (picksCash / capital * 100).toFixed(1) : 0}%</td>
+        <td class="amt">${fmt(picksCash)}</td>
+      </tr>`);
+  }
 
-  LAST_PLAN = { capital, risk, weights, cashAmount, maxpos, cashres, picks, picksCash };
+  LAST_PLAN = { capital, risk, weights, cashAmount, maxpos, cashres, picks, picksCash, moonshotPicks, useMoonshot };
 
   document.getElementById("planCard").classList.remove("hidden");
   document.getElementById("trackCard").classList.remove("hidden");
@@ -482,7 +512,13 @@ function buildReport(weeks, base) {
     LAST_PLAN.picks.forEach(p => {
       lines.push("  • " + (p.name + " [" + p.t + "]").padEnd(40) + " €" + fmt(p.amount) + "  (" + p.pct + "%)");
     });
-    lines.push("  • Skaidras naudas rezerve".padEnd(42) + " €" + fmt(LAST_PLAN.picksCash));
+    if (LAST_PLAN.useMoonshot && LAST_PLAN.moonshotPicks.length) {
+      LAST_PLAN.moonshotPicks.forEach(m => {
+        lines.push("  • [RISKS] " + (m.name + " [" + m.t + "]").padEnd(40) + " €" + fmt(m.amount));
+      });
+    } else {
+      lines.push("  • Skaidras naudas rezerve".padEnd(42) + " €" + fmt(LAST_PLAN.picksCash));
+    }
     lines.push("");
   }
 
